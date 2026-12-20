@@ -162,8 +162,9 @@ export class Globe {
     this.el = container;
     this.labelLayer = labelLayer;
     this.pixelScale = 2;
-    this.renderer = new THREE.WebGLRenderer({ antialias: false });
-    this.renderer.setClearColor(0x070b18);
+    // alpha: while a flight plays, the page's sky shows through behind the globe.
+    this.renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true });
+    this.renderer.setClearColor(0x070b18, 1);
     container.appendChild(this.renderer.domElement);
 
     this.scene = new THREE.Scene();
@@ -305,7 +306,110 @@ export class Globe {
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-    this.scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xc8d4ff, size: 2, sizeAttenuation: false })));
+    this.stars = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xc8d4ff, size: 2, sizeAttenuation: false, transparent: true }));
+    this.scene.add(this.stars);
+  }
+
+  // Space behind the globe (false), or a transparent background so the sky
+  // drawn behind the canvas shows through (true).
+  setBackdrop(sky) {
+    this.renderer.setClearColor(0x070b18, sky ? 0 : 1);
+    if (!sky) this.setStars(1);
+  }
+
+  setStars(alpha) {
+    this.stars.material.opacity = alpha;
+    this.stars.visible = alpha > 0.02;
+  }
+
+  // How far the plane is along the selected route, 0..1, on the world tick.
+  flightProgress() {
+    const r = this.active;
+    if (!r) return null;
+    return Math.max(0, Math.min(1, ((this.q ?? 0) - r.start) / r.dur));
+  }
+
+  // Weather around the ends of the selected route. Each site:
+  // { lat, lon, cover 0..1, kind: clear|cloudy|fog|drizzle|rain|snow|storm, intensity 0..1 }
+  setWeather(sites) {
+    const r = this.active;
+    if (!r) return;
+    if (r.wx) { r.group.remove(r.wx.group); disposeTree(r.wx.group); }
+    const group = new THREE.Group(), m = new THREE.Matrix4(), box = new THREE.BoxGeometry(1, 1, 1);
+    const wet = (k) => ["drizzle", "rain", "snow", "storm"].includes(k);
+    const built = sites.map((w, si) => {
+      let seed = Math.abs(Math.round(w.lat * 1000 + w.lon * 37)) + 1;
+      const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      const spread = (k) => [w.lat + (rnd() - 0.5) * 7 * k, w.lon + ((rnd() - 0.5) * 9 * k) / Math.max(0.3, Math.cos(w.lat * D2R))];
+      const site = { kind: w.kind, drops: null, clouds: null, seed: si * 7.3 };
+
+      // Cloud deck over the airport: more blocks for more cover, greyer when wet.
+      const groups = w.kind === "fog" ? 0 : Math.round(w.cover * 9 + (wet(w.kind) ? 3 : 0));
+      if (groups) {
+        const parts = [];
+        for (let g = 0; g < groups; g++) {
+          const [la, lo] = spread(1);
+          for (let k = 0; k < 4; k++) parts.push([la + (rnd() - 0.5) * 1.6, lo + (rnd() - 0.5) * 2.4, 0.5 + rnd() * 0.7]);
+        }
+        const dark = wet(w.kind) || w.cover > 0.85;
+        const mat = new THREE.MeshLambertMaterial({
+          color: w.kind === "storm" ? 0x6f7891 : dark ? 0xa7afc0 : 0xffffff,
+          emissive: 0xffffff, emissiveIntensity: 0, transparent: true, opacity: 0.93,
+        });
+        const mesh = new THREE.InstancedMesh(box, mat, parts.length);
+        parts.forEach(([la, lo, sz], i) => mesh.setMatrixAt(i, boxMatrix(la, lo, R + 1.55, sz, 0.26, sz * 0.8, m)));
+        group.add(mesh);
+        site.clouds = mesh;
+      }
+
+      // Fog: low, flat, see-through slabs hugging the ground.
+      if (w.kind === "fog") {
+        const mesh = new THREE.InstancedMesh(box, new THREE.MeshLambertMaterial({ color: 0xdfe5ee, transparent: true, opacity: 0.55 }), 18);
+        for (let i = 0; i < 18; i++) {
+          const [la, lo] = spread(0.6);
+          mesh.setMatrixAt(i, boxMatrix(la, lo, R + 0.45, 0.9 + rnd(), 0.12, 0.7 + rnd() * 0.6, m));
+        }
+        group.add(mesh);
+      }
+
+      // Rain or snow falling from the deck to the ground.
+      if (wet(w.kind)) {
+        const snow = w.kind === "snow";
+        const n = Math.round(30 + 70 * w.intensity);
+        const mesh = new THREE.InstancedMesh(
+          box, new THREE.MeshBasicMaterial({ color: snow ? 0xffffff : 0x9cc8ff, transparent: true, opacity: snow ? 0.95 : 0.8 }), n);
+        site.drops = { mesh, snow, list: Array.from({ length: n }, () => [...spread(0.85), rnd()]) };
+        group.add(mesh);
+      }
+      return site;
+    });
+    r.wx = { group, sites: built };
+    r.group.add(group);
+    this.stepWeather(r, this.q ?? 0);
+  }
+
+  stepWeather(r, q) {
+    const m = new THREE.Matrix4();
+    this.flash = false;
+    for (const s of r.wx.sites) {
+      if (s.drops) {
+        const { mesh, snow, list } = s.drops;
+        const speed = snow ? 0.28 : 1.1, top = R + 1.45, floor = R + 0.35;
+        list.forEach(([la, lo, off], i) => {
+          const f = (q * speed + off) % 1;
+          const h = top - f * (top - floor);
+          mesh.setMatrixAt(i, snow
+            ? boxMatrix(la + Math.sin((q + off * 9) * 2) * 0.15, lo, h, 0.07, 0.07, 0.07, m)
+            : boxMatrix(la, lo, h, 0.025, 0.22, 0.025, m));
+        });
+        mesh.instanceMatrix.needsUpdate = true;
+      }
+      if (s.kind === "storm" && s.clouds) {
+        const on = !reduceMotion.matches && hash(Math.floor(q * TICK_HZ), s.seed) > 0.94;
+        s.clouds.material.emissiveIntensity = on ? 0.9 : 0;
+        if (on) this.flash = true;
+      }
+    }
   }
 
   addClouds() {
@@ -489,7 +593,8 @@ export class Globe {
       if (q - act.start > act.dur + 1.2) act.start = q;
       this.drawRoute(act, q);
       this.placePlane(act, q);
-    }
+      if (act.wx) this.stepWeather(act, q);
+    } else this.flash = false;
 
     this.dying = this.dying.filter((r) => {
       const gone = reduceMotion.matches || q - r.diedAt > 1.0;

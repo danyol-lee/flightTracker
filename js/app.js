@@ -2,6 +2,8 @@ import { CONFIG } from "../config.js";
 import { loadFlights, sheetToCsvUrl } from "./data.js";
 import { Globe } from "./globe.js";
 import { buildFacts } from "./facts.js";
+import { flightTimeline, utcOffset, routePoint, sunElevation, skyLook, lightName, fmtClock } from "./sky.js";
+import { loadWeather, weatherAt } from "./weather.js";
 
 const $ = (s) => document.querySelector(s);
 const STORE_KEY = "flightlog.sheetUrl";
@@ -124,6 +126,7 @@ function select(f) {
   $("#list .flight.active")?.scrollIntoView({ block: "nearest" });
   globe.select(f);
   startBubble(f);
+  startAtmosphere(f);
 }
 
 function step(dir) {
@@ -143,8 +146,11 @@ const fx = { facts: [], i: 0, shownAt: 0, emitted: false };
 function startBubble(f) {
   bubble.hidden = true;
   fx.facts = [];
+  fx.flight = null;
   if (!f || !f.located) return;
   fx.facts = buildFacts(f, state.flights, { isLand: globe.isLand, fmtDist });
+  fx.flight = f;
+  fx.base = fx.facts.length; // time and weather facts get appended after these
   fx.i = 0;
   fx.emitted = false;
   bubble.querySelector(".b-head").textContent =
@@ -170,6 +176,7 @@ function nextFact() {
 bubble.addEventListener("click", nextFact);
 
 globe.onFrame = () => {
+  updateAtmosphere();
   if (!fx.facts.length) return;
   const p = globe.planeOnScreen();
   if (!p) { bubble.hidden = true; return; }
@@ -196,6 +203,117 @@ globe.onFrame = () => {
   bubble.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
   bubble.style.setProperty("--tail", `${Math.max(14, Math.min(w - 14, x - left))}px`);
 };
+
+// ---- Sky and weather for the flight's phase ----
+//
+// While a flight plays, the space behind the globe becomes the sky as seen
+// from the plane: the sun's real height at that place and moment sets the
+// colours, and the weather at takeoff and landing tints it and adds clouds,
+// rain, snow, fog or lightning over each airport. Above the clouds (cruise)
+// the sky is clear.
+
+const sky = $("#sky"), phaseEl = $("#phase");
+const atmo = { flight: null, tl: null, tz: {}, wDep: null, wArr: null, lastQ: null };
+
+const TAKEOFF = 0.12, LANDING = 0.88;
+
+function startAtmosphere(f) {
+  atmo.flight = f && f.located ? f : null;
+  atmo.wDep = atmo.wArr = null;
+  atmo.tz = {};
+  atmo.lastQ = null;
+  if (!atmo.flight) {
+    atmo.tl = null;
+    sky.hidden = phaseEl.hidden = true;
+    globe.setBackdrop(false);
+    return;
+  }
+  // First pass guesses each airport's time zone from its longitude; the
+  // weather lookup returns the real zone, and the times are redone with it.
+  const rough = (atmo.tl = flightTimeline(f));
+  globe.setBackdrop(true);
+  sky.hidden = phaseEl.hidden = false;
+
+  Promise.all([loadWeather(f.from.lat, f.from.lon, rough.dep), loadWeather(f.to.lat, f.to.lon, rough.arr)]).then(([d, a]) => {
+    if (atmo.flight !== f) return; // another flight was picked meanwhile
+    atmo.tz = { from: d?.timezone, to: a?.timezone };
+    const tl = (atmo.tl = flightTimeline(f, atmo.tz));
+    atmo.wDep = weatherAt(d, tl.dep);
+    atmo.wArr = weatherAt(a, tl.arr);
+    const site = (ap, w) => w && { lat: ap.lat, lon: ap.lon, cover: w.cover, kind: w.kind, intensity: w.intensity };
+    globe.setWeather([site(f.from, atmo.wDep), site(f.to, atmo.wArr)].filter(Boolean));
+    addTimeFacts(f);
+    atmo.lastQ = null;
+  });
+  addTimeFacts(f);
+}
+
+// Facts about when the flight left and what the weather was, once known.
+function addTimeFacts(f) {
+  if (fx.flight !== f) return;
+  fx.facts.length = fx.base; // replace the time/weather facts added earlier
+  const { tl, tz, wDep, wArr } = atmo;
+  const clock = (d, zone, ap) => `${fmtClock(d, utcOffset(d.getTime(), zone, ap.lon))} local time`;
+  const light = (d, ap) => {
+    const el = sunElevation(d, ap.lat, ap.lon);
+    return lightName(el, sunElevation(new Date(d.getTime() + 600e3), ap.lat, ap.lon) > el).toLowerCase();
+  };
+  const dep = clock(tl.dep, tz.from, f.from), arr = clock(tl.arr, tz.to, f.to);
+  if (tl.estimated)
+    fx.facts.push(`No departure time in the sheet, so this assumes about ${dep} from ${f.from.code}: ${light(tl.dep, f.from)}.`);
+  else {
+    fx.facts.push(`${tl.known.dep ? "Left" : "Left around"} ${f.from.code} at ${dep} (${light(tl.dep, f.from)}).`);
+    fx.facts.push(`${tl.known.arr ? "Landed" : "Landed around"} at ${f.to.code} at ${arr} (${light(tl.arr, f.to)}).`);
+  }
+  const wx = (w, verb, ap) => w &&
+    `${verb} ${ap.code}: ${w.text}, ${Math.round(w.temp)}°C, ${Math.round(w.cover * 100)}% cloud cover${w.wind >= 30 ? `, wind ${Math.round(w.wind)} km/h` : ""}.`;
+  const a = wx(wDep, "Weather leaving", f.from), b = wx(wArr, "Weather arriving at", f.to);
+  if (a) fx.facts.push(a);
+  if (b) fx.facts.push(b);
+  if (fx.i >= fx.facts.length) fx.i = 0;
+  bubble.querySelector(".b-count").textContent = `fact ${fx.i + 1}/${fx.facts.length}`;
+}
+
+// Runs every frame but only does work when the world ticks (12 Hz).
+function updateAtmosphere() {
+  const f = atmo.flight;
+  if (!f) return;
+  const p = globe.flightProgress();
+  if (p == null || (globe.q === atmo.lastQ && !globe.flash)) return;
+  atmo.lastQ = globe.q;
+
+  const { tl, wDep, wArr } = atmo;
+  const now = new Date(tl.dep.getTime() + p * (tl.arr - tl.dep));
+  const at = routePoint(f.from, f.to, p);
+  const el = sunElevation(now, at.lat, at.lon);
+  const rising = sunElevation(new Date(now.getTime() + 600e3), at.lat, at.lon) > el;
+
+  // Near the ground the local weather colours the sky; at cruise we're above it.
+  const phase = p < TAKEOFF ? "takeoff" : p > LANDING ? "landing" : "cruise";
+  const w = phase === "takeoff" ? wDep : phase === "landing" ? wArr : null;
+  const ground = phase === "takeoff" ? 1 - p / TAKEOFF : phase === "landing" ? (p - LANDING) / (1 - LANDING) : 0;
+  const look = skyLook(el, w ? {
+    cover: w.cover * ground,
+    dim: (["rain", "storm", "snow", "drizzle"].includes(w.kind) ? w.intensity : 0) * ground,
+    fog: w.kind === "fog" ? ground : 0,
+    flash: globe.flash,
+  } : { flash: false });
+
+  sky.style.background = `linear-gradient(${look.bands.map((c, i) => `${c} ${(i * 100) / 6}% ${((i + 1) * 100) / 6}%`).join(", ")})`;
+  globe.setStars(look.stars);
+
+  const ap = phase === "landing" ? f.to : f.from;
+  const zone = phase === "landing" ? atmo.tz.to : atmo.tz.from;
+  // A time is a guess unless the sheet gave the one for this end of the trip.
+  const guess = tl.estimated || (phase === "landing" ? !tl.known.arr : phase === "takeoff" ? !tl.known.dep : false);
+  const parts = [
+    phase === "takeoff" ? `Takeoff · ${f.from.code}` : phase === "landing" ? `Landing · ${f.to.code}` : "Cruising",
+    phase === "cruise" ? null : `${guess ? "~" : ""}${fmtClock(now, utcOffset(now.getTime(), zone, ap.lon))} at ${ap.code}`,
+    lightName(el, rising),
+    w ? w.text : phase === "cruise" ? "above the clouds" : null,
+  ];
+  phaseEl.textContent = parts.filter(Boolean).join(" · ") + (tl.estimated ? " (time estimated)" : "");
+}
 
 // ---- Other controls ----
 

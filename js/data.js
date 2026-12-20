@@ -50,6 +50,8 @@ const ALIASES = {
   reg: ["registration", "reg", "tail", "tailnumber"],
   seat: ["seat", "seatnumber"],
   cls: ["class", "cabin", "seatclass", "fareclass"],
+  depTime: ["departuretime", "deptime", "departs", "departtime", "takeofftime", "std", "localdeparturetime"],
+  arrTime: ["arrivaltime", "arrtime", "arrives", "landingtime", "sta", "localarrivaltime"],
   duration: ["duration", "flighttime", "time", "flightduration", "length"],
   notes: ["notes", "note", "comments", "comment", "memo"],
   fromLat: ["fromlat", "originlat", "deplat", "departurelat"],
@@ -84,6 +86,21 @@ function parseDate(s) {
   return isNaN(d) ? null : d;
 }
 
+// "6:45 PM", "18:45", "6:45pm", "1845", "7:10 AM +1" → { h, m, plusDays }, or null.
+// Times are local at the airport.
+export function parseClock(s) {
+  s = (s || "").trim().toLowerCase();
+  if (!s) return null;
+  const plus = s.match(/\+\s*(\d)/);
+  const m = s.match(/^(\d{1,2})(?::?(\d{2}))?(?::\d{2})?\s*(a\.?m\.?|p\.?m\.?)?/);
+  if (!m) return null;
+  let h = +m[1];
+  const min = m[2] ? +m[2] : 0;
+  if (m[3]) { if (h === 12) h = 0; if (m[3][0] === "p") h += 12; }
+  if (h > 23 || min > 59 || (!m[2] && !m[3])) return null;
+  return { h, m: min, plusDays: plus ? +plus[1] : 0 };
+}
+
 export function haversineKm(a, b) {
   const toR = Math.PI / 180;
   const dLat = (b.lat - a.lat) * toR, dLon = (b.lon - a.lon) * toR;
@@ -101,7 +118,8 @@ export async function loadFlights(csvUrl) {
   const rows = parseCSV(text);
   if (rows.length < 2) throw new Error("The sheet has no flight rows.");
   const header = rows[0];
-  const fields = header.map((h) => LOOKUP[norm(h)] || null);
+  // "Departure Time (local)" counts as "Departure time".
+  const fields = header.map((h) => LOOKUP[norm(h)] || LOOKUP[norm(h).replace(/local$/, "")] || null);
   if (!fields.includes("from") || !fields.includes("to"))
     throw new Error(`Couldn't find origin/destination columns. Found: ${header.join(", ")}. Name them “From” and “To”.`);
 
@@ -146,6 +164,8 @@ export async function loadFlights(csvUrl) {
       seat: r.seat || "",
       cls: r.cls || "",
       duration: r.duration || "",
+      depTime: parseClock(r.depTime),
+      arrTime: parseClock(r.arrTime),
       notes: r.notes || "",
       extra: r.extra,
       distanceKm: located ? haversineKm(from, to) : null,
