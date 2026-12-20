@@ -1,0 +1,4 @@
+#!/bin/sh
+# Tag the site's CSS/JS links with a version before every commit.
+# Enable once per clone with: git config core.hooksPath .githooks
+exec "$(git rev-parse --show-toplevel)/scripts/stamp-version.sh" --staged
