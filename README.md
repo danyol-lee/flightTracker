@@ -36,3 +36,13 @@ Major airports are built in. Other codes are looked up in the OpenFlights databa
 - Click a flight, or use ↑/↓ (or j/k) to step through flights. Press Esc to go back to all flights.
 - Drag to orbit the globe and scroll to zoom.
 - **Pixels** changes how chunky the render looks (1×–4×).
+
+## Hosting and the saved copy
+
+Some hosts, including Claude artifacts, block the page from fetching other sites, so it can't read the live sheet there. In that case the page falls back to `data/flights.csv`, a saved copy of your sheet, and to the bundled world map in `data/land-110m.json`. Running locally or on a normal static host (GitHub Pages, Netlify), it reads the live sheet.
+
+To update the saved copy after editing your sheet, run the command below, then republish:
+
+```bash
+./scripts/snapshot.sh
+```
