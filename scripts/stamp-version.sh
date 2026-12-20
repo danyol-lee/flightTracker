@@ -17,11 +17,13 @@ stamp() { sed -E "s/\?v=[A-Za-z0-9]+/?v=$1/g"; }
 
 if [ "$1" = "--staged" ]; then
   git cat-file -e :index.html 2>/dev/null || exit 0
-  VER=$(git ls-files -s -- $ASSETS | git hash-object --stdin | cut -c1-8)
+  VER=$(git ls-files -s -- $ASSETS | awk '{print $2, $4}' | git hash-object --stdin | cut -c1-8)
   HTML=$(git show :index.html)
   MODULES=$(git ls-files -- config.js 'js/*.js')
 else
-  VER=$(find $ASSETS -type f | sort | xargs cat | git hash-object --stdin | cut -c1-8)
+  # Same "blob path" list as --staged, so both modes agree on the tag.
+  VER=$(git ls-files -co --exclude-standard -- $ASSETS | sort |
+    while read -r f; do echo "$(git hash-object "$f") $f"; done | git hash-object --stdin | cut -c1-8)
   HTML=$(cat index.html)
   MODULES=$(ls config.js js/*.js)
 fi
