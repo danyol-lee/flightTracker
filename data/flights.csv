@@ -1,6 +1,6 @@
 "Departure code","Arrival code","Date","Departure Time (local)","Arrival Time (local)","Flight number","Operator ","Airline manufacturer","Airline model","Tail number ","Serial Number ","Callsign ","Seat","Notes","","","","","","","","","","","","","","","",""
 "JFK","LHR","11/26/2025","10:15:00 AM","10:10:00 PM","AA 142 / BA 1594 ","American Airlines ","Boeing","777-223er","N791AN","","","","","","","","","","","","","","","","","","","",""
-"LHR","JFK","12/1/2025","6:50:00 PM","6:45:00 AM","BA 1593","American Airlines ","Boeing","777-223er","N753AN","","","","","","","","","","","","","","","","","","","",""
+"LHR","JFK","12/1/2025","5:00:00 PM","8:05:00 PM","BA 1593","American Airlines ","Boeing","777-223er","N753AN","","","","","","","","","","","","","","","","","","","",""
 "JFK ","LAS","4/3/2026","4:45:00 PM","7:37:00 PM","DL 806","Delta","Airbus","A321-271NX","N577DN","","","35B","","","","","","","","","","","","","","","","",""
 "LAS","JFK","4/7/2026","11:38:00 AM","7:49:00 PM","DL 795","Delta","Airbus","A321-271NX","N604DN","","","23F","","","","","","","","","","","","","","","","",""
 "JFK","CPH","5/22/2026","6:55:00 PM","8:40:00 AM","SK 916","Scandinavian Airlines","Airbus","A330-343","LN-RKR","","","1F","First class bid!","","","","","","","","","","","","","","","",""
