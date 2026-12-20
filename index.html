@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Flight Log</title>
-  <meta name="claude:search" content="A personal flight log drawn on a spinning 3D globe made of chunky low-poly blocks. Pick any past flight from the menu to watch a block plane fly its route, trailed by a box of fun facts about the trip. Like a voxel-style flight tracker or travel map." />
+  <meta name="claude:search" content="A personal flight log drawn on a spinning 3D globe made of chunky low-poly blocks. Pick any past flight from the list to watch a block plane fly its route, trailed by a box of fun facts about the trip. Like a voxel-style flight tracker or travel map." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
@@ -29,28 +29,24 @@
     <div class="b-foot"><span class="b-count"></span><span class="b-hint">click for next fact</span></div>
   </div>
 
-  <header id="brand">
-    <h1>Flight&nbsp;Log</h1>
-    <p id="stats"></p>
-    <p id="source" class="muted"></p>
-  </header>
-
-  <nav id="picker">
-    <div class="bar">
-      <button id="prevBtn" class="btn small ghost" title="Previous flight (↑)">◀</button>
-      <button id="menuBtn" class="btn" aria-haspopup="listbox" aria-expanded="false"><span id="menuLabel">Choose a flight</span> ▾</button>
-      <button id="nextBtn" class="btn small ghost" title="Next flight (↓)">▶</button>
-    </div>
-    <div id="menu" hidden>
-      <input id="search" type="search" placeholder="Filter: airport, airline, year…" autocomplete="off" />
-      <ul id="list" role="listbox" aria-label="Flights"></ul>
-    </div>
-  </nav>
+  <aside id="sidebar">
+    <header id="brand">
+      <h1>Flight&nbsp;Log</h1>
+      <p id="stats"></p>
+      <p id="source" class="muted"></p>
+    </header>
+    <input id="search" type="search" placeholder="Filter: airport, airline, year…" autocomplete="off" />
+    <ul id="list" role="listbox" aria-label="Flights"></ul>
+    <footer>
+      <button id="sheetBtn" class="btn small ghost">Connect sheet</button>
+    </footer>
+  </aside>
 
   <div id="controls">
+    <button id="prevBtn" class="btn small ghost" title="Previous flight (↑)">◀</button>
+    <button id="nextBtn" class="btn small ghost" title="Next flight (↓)">▶</button>
     <button id="overviewBtn" class="btn small ghost" title="Show all flights (Esc)">All flights</button>
     <button id="pixelBtn" class="btn small ghost" title="Change block resolution">Pixels: 2×</button>
-    <button id="sheetBtn" class="btn small ghost">Connect sheet</button>
   </div>
 
   <div id="status" hidden></div>

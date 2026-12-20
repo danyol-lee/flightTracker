@@ -75,21 +75,7 @@ function renderStats() {
     `<b>${fl.length}</b> flights · <b>${esc(fmtDist(total))}</b> · <b>${airports.size}</b> airports · <b>${(total / 40075).toFixed(1)}×</b> around Earth`;
 }
 
-// ---- Flight menu (top right) ----
-
-const menu = $("#menu"), menuBtn = $("#menuBtn");
-function openMenu(open) {
-  menu.hidden = !open;
-  menuBtn.setAttribute("aria-expanded", open);
-  if (open) {
-    $("#search").focus();
-    $("#list .flight.active")?.scrollIntoView({ block: "nearest" });
-  }
-}
-menuBtn.addEventListener("click", () => openMenu(menu.hidden));
-document.addEventListener("pointerdown", (e) => {
-  if (!menu.hidden && !e.target.closest("#picker")) openMenu(false);
-});
+// ---- Flight list (left sidebar) ----
 
 function applyFilter() {
   const q = $("#search").value.trim().toLowerCase();
@@ -119,23 +105,21 @@ function renderList() {
 
 $("#list").addEventListener("click", (e) => {
   const li = e.target.closest(".flight");
-  if (li) { select(state.flights[+li.dataset.id]); openMenu(false); }
+  if (li) select(state.flights[+li.dataset.id]);
 });
 $("#list").addEventListener("keydown", (e) => {
-  if (e.key === "Enter" && e.target.matches(".flight")) { select(state.flights[+e.target.dataset.id]); openMenu(false); }
+  if (e.key === "Enter" && e.target.matches(".flight")) select(state.flights[+e.target.dataset.id]);
 });
 $("#search").addEventListener("input", applyFilter);
 $("#search").addEventListener("keydown", (e) => {
-  if (e.key === "Enter") { const first = state.visible[0]; if (first) { select(first); openMenu(false); } }
-  if (e.key === "Escape") openMenu(false);
+  if (e.key === "Enter") { const first = state.visible[0]; if (first) select(first); }
+  if (e.key === "Escape") e.target.blur();
 });
 
 function select(f) {
   state.selected = f;
   document.querySelectorAll(".flight").forEach((el) => el.classList.toggle("active", !!f && +el.dataset.id === f.id));
-  $("#menuLabel").textContent = f
-    ? `${f.from.code} → ${f.to.code} · ${fmtDate(f, { month: "short", day: "numeric", year: "numeric" })}`
-    : `All ${state.flights.length} flights`;
+  $("#list .flight.active")?.scrollIntoView({ block: "nearest" });
   globe.select(f);
   startBubble(f);
 }
@@ -199,11 +183,16 @@ globe.onFrame = () => {
   }
   if (performance.now() - fx.shownAt > FACT_SECONDS * 1000) nextFact();
 
+  // planeOnScreen() is relative to the globe, which sits right of the sidebar.
+  const box = globe.el.getBoundingClientRect();
+  const x = box.left + p.x, y = box.top + p.y;
   const w = bubble.offsetWidth, h = bubble.offsetHeight;
-  const left = Math.max(8, Math.min(innerWidth - w - 8, p.x - w / 2));
-  const top = Math.max(8, p.y - h - 26);
+  const left = Math.max(box.left + 8, Math.min(box.right - w - 8, x - w / 2));
+  // On narrow screens the controls span the top of the globe: stay below them.
+  const minTop = innerWidth <= 700 ? $("#controls").getBoundingClientRect().bottom + 8 : box.top + 8;
+  const top = Math.max(minTop, y - h - 26);
   bubble.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
-  bubble.style.setProperty("--tail", `${Math.max(14, Math.min(w - 14, p.x - left))}px`);
+  bubble.style.setProperty("--tail", `${Math.max(14, Math.min(w - 14, x - left))}px`);
 };
 
 // ---- Other controls ----
@@ -222,7 +211,7 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "ArrowDown" || e.key === "ArrowRight" || e.key === "j") { e.preventDefault(); step(1); }
   else if (e.key === "ArrowUp" || e.key === "ArrowLeft" || e.key === "k") { e.preventDefault(); step(-1); }
   else if (e.key === " " && state.selected) { e.preventDefault(); nextFact(); }
-  else if (e.key === "Escape") { if (!menu.hidden) openMenu(false); else select(null); }
+  else if (e.key === "Escape") select(null);
 });
 
 const dialog = $("#sheetDialog");
