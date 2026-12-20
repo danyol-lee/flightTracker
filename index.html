@@ -11,22 +11,22 @@
   <!-- ?v= tags are stamped by scripts/stamp-version.sh on each commit, so a
        browser never mixes files from two deploys. Every local module must be
        listed in the import map below so its imports get the tag too. -->
-  <link rel="stylesheet" href="style.css?v=e92c2b0f" />
+  <link rel="stylesheet" href="style.css?v=84a3895e" />
   <script type="importmap">
     {
       "imports": {
         "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
         "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
         "topojson-client": "https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/+esm",
-        "./config.js": "./config.js?v=e92c2b0f",
-        "./js/airports.js": "./js/airports.js?v=e92c2b0f",
-        "./js/app.js": "./js/app.js?v=e92c2b0f",
-        "./js/data.js": "./js/data.js?v=e92c2b0f",
-        "./js/facts.js": "./js/facts.js?v=e92c2b0f",
-        "./js/globe.js": "./js/globe.js?v=e92c2b0f",
-        "./js/sky.js": "./js/sky.js?v=e92c2b0f",
-        "./js/splash.js": "./js/splash.js?v=e92c2b0f",
-        "./js/weather.js": "./js/weather.js?v=e92c2b0f"
+        "./config.js": "./config.js?v=84a3895e",
+        "./js/airports.js": "./js/airports.js?v=84a3895e",
+        "./js/app.js": "./js/app.js?v=84a3895e",
+        "./js/data.js": "./js/data.js?v=84a3895e",
+        "./js/facts.js": "./js/facts.js?v=84a3895e",
+        "./js/globe.js": "./js/globe.js?v=84a3895e",
+        "./js/sky.js": "./js/sky.js?v=84a3895e",
+        "./js/splash.js": "./js/splash.js?v=84a3895e",
+        "./js/weather.js": "./js/weather.js?v=84a3895e"
       }
     }
   </script>
@@ -71,6 +71,12 @@
   </aside>
 
   <div id="phase" hidden aria-live="off"></div>
+  <div id="scrub" hidden>
+    <button id="playBtn" class="btn small ghost" title="Pause" aria-label="Pause flight">II</button>
+    <span class="t dep"></span>
+    <input id="scrubber" type="range" min="0" max="1000" step="1" value="0" aria-label="Position in the flight" />
+    <span class="t arr"></span>
+  </div>
 
   <div id="controls">
     <button id="prevBtn" class="btn small ghost" title="Previous flight (↑)">◀</button>
@@ -96,7 +102,7 @@
     </form>
   </dialog>
 
-  <script type="module" src="js/splash.js?v=e92c2b0f"></script>
-  <script type="module" src="js/app.js?v=e92c2b0f"></script>
+  <script type="module" src="js/splash.js?v=84a3895e"></script>
+  <script type="module" src="js/app.js?v=84a3895e"></script>
 </body>
 </html>

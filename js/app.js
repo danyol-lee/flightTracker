@@ -213,6 +213,10 @@ globe.onFrame = () => {
 // the sky is clear.
 
 const sky = $("#sky"), phaseEl = $("#phase");
+const scrub = $("#scrub"), scrubber = $("#scrubber");
+const playBtn = $("#playBtn");
+let scrubbing = false; // pointer is down on the slider
+let paused = false;
 const atmo = { flight: null, tl: null, tz: {}, wDep: null, wArr: null, lastQ: null };
 
 const TAKEOFF = 0.12, LANDING = 0.88;
@@ -224,7 +228,7 @@ function startAtmosphere(f) {
   atmo.lastQ = null;
   if (!atmo.flight) {
     atmo.tl = null;
-    sky.hidden = phaseEl.hidden = true;
+    sky.hidden = phaseEl.hidden = scrub.hidden = true;
     globe.setBackdrop(false);
     return;
   }
@@ -232,12 +236,17 @@ function startAtmosphere(f) {
   // weather lookup returns the real zone, and the times are redone with it.
   const rough = (atmo.tl = flightTimeline(f));
   globe.setBackdrop(true);
-  sky.hidden = phaseEl.hidden = false;
+  sky.hidden = phaseEl.hidden = scrub.hidden = false;
+  scrubbing = false;
+  setPaused(false);
+  setScrub(0);
+  scrubLabels(f);
 
   Promise.all([loadWeather(f.from.lat, f.from.lon, rough.dep), loadWeather(f.to.lat, f.to.lon, rough.arr)]).then(([d, a]) => {
     if (atmo.flight !== f) return; // another flight was picked meanwhile
     atmo.tz = { from: d?.timezone, to: a?.timezone };
     const tl = (atmo.tl = flightTimeline(f, atmo.tz));
+    scrubLabels(f);
     atmo.wDep = weatherAt(d, tl.dep);
     atmo.wArr = weatherAt(a, tl.arr);
     const site = (ap, w) => w && { lat: ap.lat, lon: ap.lon, cover: w.cover, kind: w.kind, intensity: w.intensity };
@@ -247,6 +256,49 @@ function startAtmosphere(f) {
   });
   addTimeFacts(f);
 }
+
+// ---- Scrubber: drag to move the plane along the flight ----
+
+function setScrub(p) {
+  scrubber.value = Math.round(p * 1000);
+  scrubber.style.setProperty("--fill", `${p * 100}%`);
+}
+
+function scrubLabels(f) {
+  const { tl, tz } = atmo;
+  const end = (d, zone, ap, known) =>
+    `${known ? "" : "~"}${fmtClock(d, utcOffset(d.getTime(), zone, ap.lon))} ${ap.code}`;
+  scrub.querySelector(".dep").textContent = end(tl.dep, tz.from, f.from, tl.known.dep);
+  scrub.querySelector(".arr").textContent = end(tl.arr, tz.to, f.to, tl.known.arr);
+}
+
+// Clicking or dragging the slider pauses the flight at that spot; the
+// play button carries on from wherever it is.
+function setPaused(on) {
+  paused = on;
+  playBtn.textContent = on ? "▶" : "II";
+  playBtn.title = on ? "Play" : "Pause";
+  playBtn.setAttribute("aria-label", on ? "Play flight" : "Pause flight");
+}
+
+function pauseAt(p) {
+  setPaused(true);
+  setScrub(p);
+  globe.seek(p, true);
+  atmo.lastQ = null;
+}
+
+// pointerdown catches a click on the handle itself, which fires no "input".
+scrubber.addEventListener("pointerdown", () => { scrubbing = true; pauseAt(scrubber.value / 1000); });
+scrubber.addEventListener("input", () => pauseAt(scrubber.value / 1000));
+addEventListener("pointerup", () => { scrubbing = false; });
+playBtn.addEventListener("click", () => {
+  const p = globe.flightProgress() ?? 0;
+  if (paused) {
+    setPaused(false);
+    globe.seek(p >= 1 ? 0 : p, false); // at the end, play from the start
+  } else pauseAt(p);
+});
 
 // Facts about when the flight left and what the weather was, once known.
 function addTimeFacts(f) {
@@ -281,6 +333,7 @@ function updateAtmosphere() {
   const p = globe.flightProgress();
   if (p == null || (globe.q === atmo.lastQ && !globe.flash)) return;
   atmo.lastQ = globe.q;
+  if (!scrubbing) setScrub(p);
 
   const { tl, wDep, wArr } = atmo;
   const now = new Date(tl.dep.getTime() + p * (tl.arr - tl.dep));

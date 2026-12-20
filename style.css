@@ -28,12 +28,34 @@ button, input { font: inherit; color: inherit; }
 
 /* Flight phase, time and weather, bottom centre of the globe. */
 #phase {
-  position: fixed; bottom: 18px; left: calc(var(--side) + (100vw - var(--side)) / 2); translate: -50% 0;
+  position: fixed; bottom: 64px; left: calc(var(--side) + (100vw - var(--side)) / 2); translate: -50% 0;
   max-width: calc(100vw - var(--side) - 36px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   background: rgba(16, 23, 43, .9); border: 2px solid #000; box-shadow: 3px 3px 0 #000;
   padding: 5px 10px; font: 11px var(--pixel); color: var(--text); pointer-events: none;
 }
 #phase[hidden] { display: none; }
+
+/* Scrubber: drag to move the plane along its flight. */
+#scrub {
+  position: fixed; bottom: 16px; left: calc(var(--side) + (100vw - var(--side)) / 2); translate: -50% 0;
+  width: min(620px, calc(100vw - var(--side) - 36px)); display: flex; align-items: center; gap: 10px;
+  background: rgba(16, 23, 43, .9); border: 2px solid #000; box-shadow: 3px 3px 0 #000; padding: 6px 10px;
+  font: 10px var(--pixel); color: var(--muted);
+}
+#scrub[hidden] { display: none; }
+#scrub .t { white-space: nowrap; }
+#playBtn { width: 30px; padding: 3px 0; text-align: center; flex: none; }
+#scrubber { flex: 1; min-width: 60px; height: 20px; margin: 0; appearance: none; background: transparent; cursor: pointer; --fill: 0%; }
+#scrubber:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
+#scrubber::-webkit-slider-runnable-track {
+  height: 8px; border: 2px solid #000; background: linear-gradient(90deg, var(--amber) var(--fill), var(--panel-2) var(--fill));
+}
+#scrubber::-webkit-slider-thumb {
+  appearance: none; width: 12px; height: 18px; margin-top: -7px; background: #fffaf0; border: 2px solid #000; box-shadow: 2px 2px 0 #000;
+}
+#scrubber::-moz-range-track { height: 4px; border: 2px solid #000; background: var(--panel-2); }
+#scrubber::-moz-range-progress { height: 4px; background: var(--amber); border: 2px solid #000; }
+#scrubber::-moz-range-thumb { width: 10px; height: 16px; border-radius: 0; background: #fffaf0; border: 2px solid #000; box-shadow: 2px 2px 0 #000; }
 #labels { position: fixed; inset: 0 0 0 var(--side); pointer-events: none; overflow: hidden; }
 .map-label {
   position: absolute; left: 0; top: 0; font: 12px var(--pixel); padding: 2px 6px;
@@ -134,7 +156,8 @@ dialog .row { display: flex; gap: 8px; }
   #controls { top: 12px; right: 12px; }
   #status { left: 12px; bottom: calc(45vh + 12px); }
   #sky { bottom: 45vh; }
-  #phase { bottom: calc(45vh + 10px); left: 50%; max-width: calc(100vw - 24px); }
+  #phase { bottom: calc(45vh + 56px); left: 50%; max-width: calc(100vw - 24px); }
+  #scrub { bottom: calc(45vh + 10px); left: 50%; width: calc(100vw - 24px); }
   #bubble { width: 210px; }
 }
 

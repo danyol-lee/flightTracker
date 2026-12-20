@@ -323,6 +323,19 @@ export class Globe {
   }
 
   // How far the plane is along the selected route, 0..1, on the world tick.
+  // Jump the plane to progress p (0..1). hold keeps it there (while the
+  // scrubber is dragged); otherwise the flight carries on from p.
+  seek(p, hold) {
+    const r = this.active;
+    if (!r) return;
+    const q = this.q ?? 0;
+    r.start = q - p * r.dur;
+    this.hold = hold ? p : null;
+    this.drawRoute(r, q);
+    this.placePlane(r, q);
+    if (r.wx) this.stepWeather(r, q);
+  }
+
   flightProgress() {
     const r = this.active;
     if (!r) return null;
@@ -476,6 +489,7 @@ export class Globe {
       this.dying.push(prev);
     }
     this.active = null;
+    this.hold = null;
     this.plane.visible = false;
     this.labels.forEach((l) => (l.hidden = true));
     if (this.routeDots) this.routeDots.material.opacity = flight ? 0.22 : 0.55;
@@ -590,7 +604,8 @@ export class Globe {
     const act = this.active;
     if (act) {
       // Replay the flight after a short hold: the trail rebuilds, beacons stay.
-      if (q - act.start > act.dur + 1.2) act.start = q;
+      if (this.hold != null) act.start = q - this.hold * act.dur; // paused by the scrubber
+      else if (q - act.start > act.dur + 1.2) act.start = q;
       this.drawRoute(act, q);
       this.placePlane(act, q);
       if (act.wx) this.stepWeather(act, q);
