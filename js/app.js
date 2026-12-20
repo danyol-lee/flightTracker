@@ -73,6 +73,8 @@ function renderStats() {
   const airports = new Set(fl.flatMap((f) => [f.from.code, f.to.code]));
   $("#stats").innerHTML =
     `<b>${fl.length}</b> flights · <b>${esc(fmtDist(total))}</b> · <b>${airports.size}</b> airports · <b>${(total / 40075).toFixed(1)}×</b> around Earth`;
+  const sub = document.querySelector("#splash .sub");
+  if (sub) sub.textContent = `${fl.length} flights · ${fmtDist(total)} flown · ${airports.size} airports`;
 }
 
 // ---- Flight list (left sidebar) ----

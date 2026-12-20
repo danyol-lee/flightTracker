@@ -17,6 +17,9 @@ export const CONFIG = {
   // Shown when no sheet is connected.
   sampleCsv: "data/sample.csv",
 
+  // Title on the welcome splash.
+  welcome: "Welcome to Daniel's Flights",
+
   // "mi" or "km"
   units: "mi",
 };
