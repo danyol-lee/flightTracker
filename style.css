@@ -163,23 +163,24 @@ dialog .row { display: flex; gap: 8px; }
 @keyframes drift { to { translate: 18vw 0; } }
 
 /* A little pixel plane crossing the sky. */
-#splash .splane { position: absolute; top: 40%; left: -80px; width: 64px; image-rendering: pixelated; animation: cross 3.2s steps(32) forwards; }
+#splash .splane { position: absolute; top: 40%; left: -80px; width: 64px; image-rendering: pixelated; animation: cross 5.2s steps(62) forwards; }
 @keyframes cross { to { translate: calc(100vw + 160px) -6vh; } }
 
-/* Fly-through: clouds rush at the viewer, the sky and card fall away. */
+/* Fly-through: clouds rush at the viewer, the sky and card fall away.
+   Ends at 2.1 s, matching FLY_MS in js/splash.js. */
 #splash .fly { position: absolute; inset: 0; pointer-events: none; }
 #splash .cloud { left: 50%; top: 50%; opacity: 0; translate: -50% -50%; }
 #splash.flying { pointer-events: none; }
-#splash.flying .cloud { animation: through 1s var(--d) cubic-bezier(.5, 0, .9, .6) forwards; }
+#splash.flying .cloud { animation: through 1.5s var(--d) cubic-bezier(.5, 0, .9, .6) forwards; }
 @keyframes through {
   0% { opacity: 0; transform: translate(calc(var(--x) * .3), calc(var(--y) * .3)) scale(calc(var(--s) * .3)); }
   25% { opacity: 1; }
   100% { opacity: 1; transform: translate(calc(var(--x) * 5), calc(var(--y) * 5)) scale(calc(var(--s) * 9)); }
 }
-#splash.flying .card { animation: past .45s ease-in forwards; }
+#splash.flying .card { animation: past .7s ease-in forwards; }
 @keyframes past { to { opacity: 0; transform: scale(2.4); } }
-#splash.flying .sky, #splash.flying .drift, #splash.flying .splane { animation: fade .5s .45s steps(5, end) forwards; }
-#splash.flying { animation: fade .35s .95s steps(4, end) forwards; }
+#splash.flying .sky, #splash.flying .drift, #splash.flying .splane { animation: fade .8s .7s steps(8, end) forwards; }
+#splash.flying { animation: fade .5s 1.6s steps(6, end) forwards; }
 @keyframes fade { to { opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {

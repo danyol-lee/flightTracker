@@ -2,8 +2,10 @@
 // block clouds into the globe. Click or press any key to skip ahead.
 import { CONFIG } from "../config.js";
 
-const HOLD_MS = 3000;   // how long the welcome card stays up
-const FLY_MS = 1300;    // the cloud fly-through at the end
+// About 7 s in all. The fly-through timings in style.css (#splash.flying)
+// are matched to FLY_MS.
+const HOLD_MS = 4900;   // how long the welcome card stays up
+const FLY_MS = 2100;    // the cloud fly-through at the end
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const el = document.getElementById("splash");
@@ -20,7 +22,7 @@ if (el) {
     const c = document.createElement("div");
     c.className = "cloud";
     c.style.cssText = `--x:${(Math.cos(a) * r).toFixed(1)}vmin;--y:${(Math.sin(a) * r * 0.7).toFixed(1)}vmin;` +
-      `--s:${(0.7 + Math.random() * 0.9).toFixed(2)};--d:${Math.round(Math.random() * 380)}ms`;
+      `--s:${(0.7 + Math.random() * 0.9).toFixed(2)};--d:${Math.round(Math.random() * 600)}ms`;
     layer.appendChild(c);
   }
 

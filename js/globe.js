@@ -13,6 +13,8 @@ const V3 = THREE.Vector3;
 // everything in the world (trail, plane, beacons, clouds, terrain intro)
 // only updates on a fixed 12 Hz tick, so blocks snap rather than glide.
 const TICK_HZ = 12;
+// How long the plane takes to fly any route, start to finish.
+const FLIGHT_SECONDS = 15;
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 // Pop-in with a small overshoot: 0 → ~1.25 → 1 over 0.25 s (3 ticks).
@@ -419,7 +421,7 @@ export class Globe {
     const born = (this.q ?? 0) + (prev ? 0.25 : 0);
     this.active = {
       group, trail, pts, quats, layers, born, start: born,
-      scale: new Array(pts.length).fill(0), dur: 2.2 + ang * 2.2, diedAt: null,
+      scale: new Array(pts.length).fill(0), dur: FLIGHT_SECONDS, diedAt: null,
     };
     this.drawRoute(this.active, this.q ?? 0);
 
