@@ -2,6 +2,86 @@
 // history and a little aircraft trivia.
 
 const D2R = Math.PI / 180;
+
+// News, songs and aircraft details gathered by scripts/enrich.py. Loaded once;
+// flights picked before it arrives just skip those facts.
+let ENRICH = null;
+fetch("data/enrich.json", { cache: "no-cache" })
+  .then((r) => (r.ok ? r.json() : null))
+  .then((j) => (ENRICH = j))
+  .catch(() => {});
+
+const isoDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const firstSentence = (s, max = 170) => {
+  const m = s.match(/^.{40,}?[.!?](?=\s+[A-Z]|$)/);
+  let out = m ? m[0] : s;
+  if (out.length > max) out = out.slice(0, max - 1).replace(/\s+\S*$/, "") + "…";
+  return out;
+};
+const WIDEBODY = /A33|A34|A35|A38|747|767|777|787/i;
+const ENGINE_MAKERS = {
+  "ROLLS-ROYC": "Rolls-Royce", "CFM INTL": "CFM International", "IAE": "IAE", "GE": "General Electric",
+  "GENERAL ELECTRIC": "General Electric", "P&W": "Pratt & Whitney", "PRATT & WHITNEY": "Pratt & Whitney",
+};
+const tidyEngine = (maker, model) => {
+  const mk = ENGINE_MAKERS[(maker || "").toUpperCase()] || maker || "";
+  const md = (model || "").replace(/\s*SER(IES)?\.?$/i, "").replace(/^RB-211$/i, "RB211-family");
+  return [mk, md].filter(Boolean).join(" ");
+};
+const sameCompany = (a, b) => {
+  const k = (x) => (x || "").toLowerCase().replace(/\b(inc|corp|co|corporation|company|airlines?|air lines|airways|system|ab|as)\b|[^a-z]/g, "");
+  return k(a) && k(b) && (k(a).includes(k(b)) || k(b).includes(k(a)));
+};
+
+// Facts from the day itself: the #1 song, headlines, what people were reading.
+function dayFacts(f) {
+  const day = f.date && ENRICH?.days?.[isoDay(f.date)];
+  if (!day) return { song: null, news: [], mostRead: null };
+  const song = day.song &&
+    `#1 on the Billboard Hot 100 that week: “${day.song.title}” by ${day.song.artist}.`;
+  const news = (day.news || []).slice(0, 2).map((n) => `In the news that day: ${firstSentence(n)}`);
+  const reads = (day.mostRead || []).slice(0, 3);
+  const mostRead = reads.length &&
+    `Most-read on Wikipedia that day: ${reads.length > 1 ? reads.slice(0, -1).join(", ") + " and " + reads.at(-1) : reads[0]}.`;
+  return { song, news, mostRead };
+}
+
+// Facts about the airframe itself, from its registration.
+function aircraftFacts(f, all) {
+  const out = [];
+  const reg = (f.reg || "").toUpperCase().trim();
+  const a = reg && ENRICH?.aircraft?.[reg];
+  const type = (f.aircraft || a?.model || "").trim();
+  if (a && f.date) {
+    const since = a.airworthy ? new Date(a.airworthy) : a.built ? new Date(+a.built, 6, 1) : null;
+    if (since && !isNaN(since)) {
+      const days = (f.date - since) / 864e5;
+      const years = days / 365.25;
+      const when = since.toLocaleDateString(undefined, { month: "short", year: "numeric" });
+      if (days < 0) out.push(`This plane's current registration dates from ${when}, after your flight.`);
+      else if (years < 1) {
+        const months = Math.max(1, Math.round(days / 30.4));
+        out.push(`Practically brand new: this plane entered service in ${when}, just ${months} month${months > 1 ? "s" : ""} before your flight.`);
+      } else {
+        out.push(`This plane was about ${Math.round(years)} years old on your flight. It entered service in ${when}.`);
+      }
+      if (days > 20) {
+        const perDay = WIDEBODY.test(type) ? 1.6 : 4.5;
+        const est = days * perDay;
+        const round = est < 1000 ? Math.round(est / 50) * 50 : est < 10000 ? Math.round(est / 500) * 500 : Math.round(est / 1000) * 1000;
+        out.push(`Rough estimate: it had flown about ${round.toLocaleString()} flights by then, at a typical ${perDay} a day for a ${WIDEBODY.test(type) ? "widebody" : "narrowbody"}.`);
+      }
+    }
+    if (a.serial) out.push(`Built by ${a.maker ? a.maker.replace(/\s+S A S$/i, "").replace(/^(\w)(\w*)$/, (m, x, y) => x + y.toLowerCase()) : "its maker"} as serial number ${a.serial}.`);
+    const engine = tidyEngine(a.engineMaker, a.engineModel);
+    if (engine) out.push(`Powered by ${engine} engines.`);
+    if (a.owner && f.airline && !sameCompany(a.owner, f.airline))
+      out.push(`It's registered to ${a.owner}, not ${f.airline.trim()}: airlines often lease or borrow planes.`);
+  }
+  const repeats = reg ? all.filter((x) => (x.reg || "").toUpperCase().trim() === reg).length : 0;
+  if (repeats > 1) out.push(`You've flown on this exact plane (${reg}) ${repeats} times.`);
+  return out;
+}
 const EARTH_KM = 40075;
 
 const ordinal = (n) => {
@@ -83,10 +163,18 @@ export function buildFacts(f, all, { isLand, fmtDist }) {
   const km = f.distanceKm;
 
   if (f.notes) push(`“${f.notes}”`);
+  const day = dayFacts(f);
+  const plane = aircraftFacts(f, all);
+  push(day.song);
+  push(day.news[0]);
+  push(plane.shift());
 
   // Distance.
   const pct = (km / EARTH_KM) * 100;
   push(`${fmtDist(km)} point to point, about ${pct < 1 ? pct.toFixed(1) : Math.round(pct)}% of the way around the Earth.`);
+
+  push(day.news[1]);
+  push(plane.shift());
 
   // Time and speed.
   const hrs = parseHours(f.duration);
@@ -129,6 +217,9 @@ export function buildFacts(f, all, { isLand, fmtDist }) {
     else if (water < 0.15) push(`Almost all land below: only about ${Math.round(water * 100)}% of the route is over water.`);
     else push(`Roughly ${Math.round((1 - water) * 100)}% land and ${Math.round(water * 100)}% water below.`);
   }
+
+  push(day.mostRead);
+  plane.forEach(push);
 
   // Your own history (log order is newest first; walk it oldest first).
   const chrono = [...all].filter((x) => x.date).sort((a, b) => a.date - b.date);
