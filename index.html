@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Flight Log</title>
+  <meta name="claude:search" content="A personal flight log drawn on a spinning 3D globe made of chunky low-poly blocks. Pick any past flight from the menu to watch a block plane fly its route, trailed by a box of fun facts about the trip. Like a voxel-style flight tracker or travel map." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+        "topojson-client": "https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/+esm"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="globe"></div>
+  <div id="labels"></div>
+
+  <div id="bubble" hidden>
+    <div class="b-head"></div>
+    <div class="b-fact" aria-live="polite"></div>
+    <div class="b-foot"><span class="b-count"></span><span class="b-hint">click for next fact</span></div>
+  </div>
+
+  <header id="brand">
+    <h1>Flight&nbsp;Log</h1>
+    <p id="stats"></p>
+    <p id="source" class="muted"></p>
+  </header>
+
+  <nav id="picker">
+    <div class="bar">
+      <button id="prevBtn" class="btn small ghost" title="Previous flight (↑)">◀</button>
+      <button id="menuBtn" class="btn" aria-haspopup="listbox" aria-expanded="false"><span id="menuLabel">Choose a flight</span> ▾</button>
+      <button id="nextBtn" class="btn small ghost" title="Next flight (↓)">▶</button>
+    </div>
+    <div id="menu" hidden>
+      <input id="search" type="search" placeholder="Filter: airport, airline, year…" autocomplete="off" />
+      <ul id="list" role="listbox" aria-label="Flights"></ul>
+    </div>
+  </nav>
+
+  <div id="controls">
+    <button id="overviewBtn" class="btn small ghost" title="Show all flights (Esc)">All flights</button>
+    <button id="pixelBtn" class="btn small ghost" title="Change block resolution">Pixels: 2×</button>
+    <button id="sheetBtn" class="btn small ghost">Connect sheet</button>
+  </div>
+
+  <div id="status" hidden></div>
+
+  <dialog id="sheetDialog">
+    <form method="dialog">
+      <h2>Connect a Google Sheet</h2>
+      <p>Paste the link to your sheet. In Google Sheets, either set <b>Share → General access</b> to “Anyone with the link can view”, or use <b>File → Share → Publish to web</b> and pick CSV.</p>
+      <p class="muted">Columns are matched by name: <code>Date, Flight, Airline, From, To, Aircraft, Seat, Class, Duration, Notes</code>. Only <code>From</code> and <code>To</code> (airport codes) are required.</p>
+      <input id="sheetInput" type="url" placeholder="https://docs.google.com/spreadsheets/d/…" />
+      <div class="row">
+        <button value="sample" class="btn ghost">Use sample data</button>
+        <span class="spacer"></span>
+        <button value="cancel" class="btn ghost">Cancel</button>
+        <button value="save" class="btn">Load</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

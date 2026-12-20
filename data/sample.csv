@@ -1,0 +1,16 @@
+Date,Flight,Airline,From,To,Aircraft,Seat,Class,Duration,Notes
+2024-03-14,UA 837,United Airlines,SFO,NRT,Boeing 787-9,34A,Economy,11h 05m,Cherry blossom trip
+2024-03-24,NH 8,ANA,NRT,SFO,Boeing 787-9,22K,Economy,9h 40m,
+2024-06-02,AS 1035,Alaska Airlines,SFO,SEA,Boeing 737-900,12F,Economy,2h 05m,Weekend in Seattle
+2024-06-05,AS 1048,Alaska Airlines,SEA,SFO,Boeing 737-800,9A,Economy,2h 10m,
+2024-09-10,BA 286,British Airways,SFO,LHR,Airbus A380,52K,Premium Economy,10h 20m,
+2024-09-17,AF 1381,Air France,LHR,CDG,Airbus A320,14C,Economy,1h 15m,Train would have been faster
+2024-09-22,AF 84,Air France,CDG,SFO,Boeing 777-300ER,31L,Economy,11h 25m,
+2025-01-18,HA 11,Hawaiian Airlines,SFO,HNL,Airbus A330-200,25A,Economy,5h 35m,
+2025-01-25,HA 12,Hawaiian Airlines,HNL,SFO,Airbus A330-200,25J,Economy,5h 10m,
+2025-05-08,UA 1234,United Airlines,SFO,JFK,Boeing 757-200,20F,Economy,5h 25m,
+2025-05-12,B6 415,JetBlue,JFK,SFO,Airbus A321,7A,Mint,6h 15m,
+2025-10-03,KE 26,Korean Air,SFO,ICN,Boeing 777-300ER,45A,Economy,12h 40m,
+2025-10-06,SQ 609,Singapore Airlines,ICN,SIN,Airbus A350-900,41D,Economy,6h 30m,
+2025-10-10,SQ 608,Singapore Airlines,SIN,ICN,Airbus A350-900,40H,Economy,6h 20m,
+2025-10-12,KE 25,Korean Air,ICN,SFO,Boeing 777-300ER,44K,Economy,10h 15m,
