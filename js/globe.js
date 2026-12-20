@@ -14,7 +14,7 @@ const V3 = THREE.Vector3;
 // only updates on a fixed 12 Hz tick, so blocks snap rather than glide.
 const TICK_HZ = 12;
 // How long the plane takes to fly any route, start to finish.
-const FLIGHT_SECONDS = 15;
+const FLIGHT_SECONDS = 30;
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 // Pop-in with a small overshoot: 0 → ~1.25 → 1 over 0.25 s (3 ticks).
