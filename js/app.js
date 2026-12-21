@@ -272,6 +272,17 @@ function scrubLabels(f) {
   scrub.querySelector(".arr").textContent = end(tl.arr, tz.to, f.to, tl.known.arr);
 }
 
+// Playback speed, remembered between visits.
+const speedSel = $("#speed");
+const SPEEDS = ["0.5", "1", "2"];
+const savedSpeed = localStorage.getItem("flightSpeed");
+if (SPEEDS.includes(savedSpeed)) speedSel.value = savedSpeed;
+globe.setSpeed(+speedSel.value);
+speedSel.addEventListener("change", () => {
+  globe.setSpeed(+speedSel.value);
+  localStorage.setItem("flightSpeed", speedSel.value);
+});
+
 // Clicking or dragging the slider pauses the flight at that spot; the
 // play button carries on from wherever it is.
 function setPaused(on) {

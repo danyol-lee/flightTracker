@@ -44,6 +44,11 @@ button, input { font: inherit; color: inherit; }
 }
 #scrub[hidden] { display: none; }
 #scrub .t { white-space: nowrap; }
+#speed {
+  flex: none; font: 10px var(--pixel); color: var(--text); background: var(--panel-2); border: 2px solid #000;
+  box-shadow: 2px 2px 0 #000; padding: 3px 6px; border-radius: 0; cursor: pointer;
+}
+#speed:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 #playBtn { width: 30px; padding: 3px 0; text-align: center; flex: none; }
 #scrubber { flex: 1; min-width: 60px; height: 20px; margin: 0; appearance: none; background: transparent; cursor: pointer; --fill: 0%; }
 #scrubber:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
@@ -156,8 +161,13 @@ dialog .row { display: flex; gap: 8px; }
   #controls { top: 12px; right: 12px; }
   #status { left: 12px; bottom: calc(45vh + 12px); }
   #sky { bottom: 45vh; }
-  #phase { bottom: calc(45vh + 56px); left: 50%; max-width: calc(100vw - 24px); }
-  #scrub { bottom: calc(45vh + 10px); left: 50%; width: calc(100vw - 24px); }
+  #phase { bottom: calc(45vh + 74px); left: 50%; max-width: calc(100vw - 24px); }
+  #scrub {
+    bottom: calc(45vh + 10px); left: 50%; width: calc(100vw - 24px);
+    display: grid; grid-template-columns: auto 1fr 1fr auto; grid-template-areas: "play bar bar speed" "dep dep arr arr"; row-gap: 4px;
+  }
+  #playBtn { grid-area: play; } #scrubber { grid-area: bar; } #speed { grid-area: speed; }
+  #scrub .dep { grid-area: dep; } #scrub .arr { grid-area: arr; justify-self: end; }
   #bubble { width: 210px; }
 }
 

@@ -322,7 +322,6 @@ export class Globe {
     this.stars.visible = alpha > 0.02;
   }
 
-  // How far the plane is along the selected route, 0..1, on the world tick.
   // Jump the plane to progress p (0..1). hold keeps it there (while the
   // scrubber is dragged); otherwise the flight carries on from p.
   seek(p, hold) {
@@ -336,6 +335,17 @@ export class Globe {
     if (r.wx) this.stepWeather(r, q);
   }
 
+  // Playback speed: 1 = FLIGHT_SECONDS per flight. Keeps the plane where it is.
+  setSpeed(s) {
+    this.speed = s;
+    const r = this.active;
+    if (!r) return;
+    const p = this.flightProgress();
+    r.dur = FLIGHT_SECONDS / s;
+    r.start = (this.q ?? 0) - p * r.dur;
+  }
+
+  // How far the plane is along the selected route, 0..1, on the world tick.
   flightProgress() {
     const r = this.active;
     if (!r) return null;
@@ -539,7 +549,7 @@ export class Globe {
     const born = (this.q ?? 0) + (prev ? 0.25 : 0);
     this.active = {
       group, trail, pts, quats, layers, born, start: born,
-      scale: new Array(pts.length).fill(0), dur: FLIGHT_SECONDS, diedAt: null,
+      scale: new Array(pts.length).fill(0), dur: FLIGHT_SECONDS / (this.speed ?? 1), diedAt: null,
     };
     this.drawRoute(this.active, this.q ?? 0);
 
